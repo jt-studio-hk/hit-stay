@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#09090b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>HIT · STAY — 5–12 極限數字抽號器</title>
+<style>
+  :root {
+    --bg: #08080a;
+    --panel: rgba(18, 18, 22, 0.86);
+    --silver: #cfd3da;
+    --silver-dim: #8c919b;
+    --silver-line: rgba(207, 211, 218, 0.24);
+    --crimson: #b8333a;
+    --crimson-bright: #e05259;
+    --crimson-glow: rgba(184, 51, 58, 0.34);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html {
+    background: #08080a;
+    min-height: 100%;
+  }
+  body {
+    min-height: 100dvh;
+    background:
+      radial-gradient(ellipse at 50% 34%, rgba(125, 22, 28, 0.28) 0%, rgba(14, 14, 18, 0.92) 52%, #070709 100%);
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    color: #eeece7;
+    font-family: "PingFang TC", "Hiragino Sans CNS", -apple-system, BlinkMacSystemFont, "Microsoft JhengHei", sans-serif;
+    overflow-x: hidden;
+    user-select: none;
+  }
+  .shell {
+    width: 100%;
+    max-width: 420px;
+    min-height: 100dvh;
+    margin: 0 auto;
+    padding: max(18px, env(safe-area-inset-top)) 16px max(22px, env(safe-area-inset-bottom)) 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    position: relative;
+  }
+  /* Subtle card-frame hairline around screen */
+  .shell::before {
+    content: "";
+    position: fixed;
+    inset: 10px;
+    border: 1px solid rgba(207, 211, 218, 0.12);
+    border-radius: 14px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .shell > * { position: relative; z-index: 1; }
+
+  /* Header */
+  header {
+    text-align: center;
+    padding-top: 4px;
+  }
+  .brand {
+    font-family: "Times New Roman", "Georgia", serif;
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: 6px;
+    color: #f0eee9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .brand .gem {
+    width: 8px;
+    height: 8px;
+    transform: rotate(45deg);
+    background: var(--crimson-bright);
+    display: inline-block;
+    margin-right: 4px;
+  }
+  .tagline {
+    margin-top: 4px;
+    font-size: 12.5px;
+    letter-spacing: 3px;
+    color: var(--silver-dim);
+  }
+
+  /* Mode Switch */
+  .mode-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--silver-line);
+    border-radius: 10px;
+    padding: 4px;
+  }
+  .mode-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--silver-dim);
+    border-radius: 7px;
+    padding: 8px 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .mode-btn.active {
+    background: rgba(184, 51, 58, 0.22);
+    border-color: rgba(224, 82, 89, 0.5);
+    color: #f6f4ef;
+  }
+  .mode-btn small {
+    display: block;
+    font-size: 11px;
+    font-weight: 400;
+    opacity: 0.78;
+    margin-top: 1px;
+  }
+
+  /* Center D8 Diamond Stage */
+  .stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 0;
+  }
+  .stage-label {
+    font-size: 13px;
+    letter-spacing: 3px;
+    color: var(--silver-dim);
+    margin-bottom: 14px;
+  }
+  .medallion-wrap {
+    position: relative;
+    width: 232px;
+    height: 232px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .medallion-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 14px 28px rgba(0,0,0,0.85));
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .medallion-wrap:active .medallion-svg { transform: scale(0.95); }
+  .medallion-wrap.rolling .medallion-svg {
+    animation: pulseSpin 0.48s ease-in-out;
+  }
+  @keyframes pulseSpin {
+    0% { transform: scale(1) rotate(0deg); }
+    45% { transform: scale(0.92) rotate(12deg); }
+    100% { transform: scale(1) rotate(0deg); }
+  }
+  .limit-num {
+    position: relative;
+    z-index: 2;
+    font-family: "Times New Roman", "Georgia", serif;
+    font-size: 102px;
+    font-weight: 700;
+    line-height: 1;
+    color: #f5f3ee;
+    text-shadow: 0 6px 24px rgba(0,0,0,0.9), 0 0 28px rgba(184, 51, 58, 0.45);
+    transition: transform 0.18s ease, opacity 0.15s ease;
+    font-variant-numeric: lining-nums;
+  }
+  .limit-num.placeholder {
+    font-size: 46px;
+    letter-spacing: 4px;
+    color: rgba(207, 211, 218, 0.55);
+  }
+  .limit-num.pop {
+    animation: popNum 0.34s cubic-bezier(0.2, 1.35, 0.4, 1);
+  }
+  @keyframes popNum {
+    0% { transform: scale(0.72); opacity: 0.4; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .hint-sub {
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--silver-dim);
+    min-height: 20px;
+    text-align: center;
+  }
+  .hint-sub.upgrade {
+    color: #f3888d;
+    font-weight: 700;
+  }
+
+  /* Primary Action Buttons */
+  .actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .btn-roll {
+    width: 100%;
+    padding: 16px 18px;
+    border-radius: 12px;
+    border: 1px solid rgba(232, 114, 120, 0.6);
+    background: linear-gradient(135deg, #8f2228 0%, #68171c 100%);
+    color: #fbf9f6;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(143, 34, 40, 0.38), inset 0 1px 0 rgba(255,255,255,0.2);
+    transition: transform 0.12s ease, filter 0.15s ease;
+  }
+  .btn-roll:active { transform: scale(0.98); filter: brightness(1.1); }
+  .btn-roll:disabled { opacity: 0.6; cursor: default; }
+
+  .sub-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+  }
+  .btn-ghost {
+    background: var(--panel);
+    border: 1px solid var(--silver-line);
+    color: var(--silver);
+    border-radius: 9px;
+    padding: 10px 8px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  .btn-ghost:active { background: rgba(255,255,255,0.09); }
+  .btn-ghost.confirming {
+    background: rgba(184, 51, 58, 0.30);
+    border-color: rgba(224, 82, 89, 0.78);
+    color: #fff;
+    font-weight: 700;
+  }
+
+  /* Round & Ante Tracker Card */
+  .tracker {
+    background: var(--panel);
+    border: 1px solid var(--silver-line);
+    border-radius: 12px;
+    padding: 13px 15px;
+  }
+  .tracker-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .stat-label {
+    font-size: 11.5px;
+    color: var(--silver-dim);
+    letter-spacing: 1px;
+  }
+  .stat-val {
+    font-size: 20px;
+    font-weight: 700;
+    color: #f4f2ed;
+  }
+  .stat-val.crimson { color: var(--crimson-bright); }
+  .progress-wrap {
+    margin-top: 10px;
+    height: 5px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #9b262d, #e05259);
+    border-radius: 99px;
+    transition: width 0.3s ease;
+  }
+  .tracker-foot {
+    margin-top: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--silver-dim);
+  }
+  .history-strip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    font-size: 12px;
+    color: var(--silver-dim);
+    margin-top: 9px;
+    padding-top: 9px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+  }
+  .hist-pill {
+    flex-shrink: 0;
+    min-width: 26px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: #e5e3de;
+    text-align: center;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .hist-pill.latest {
+    background: rgba(184, 51, 58, 0.25);
+    border-color: rgba(224, 82, 89, 0.5);
+    color: #fff;
+  }
+
+  /* Modal for Quick Rules & Deck Reference */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    z-index: 20;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: 100%;
+    max-width: 400px;
+    max-height: 85dvh;
+    overflow-y: auto;
+    background: #101014;
+    border: 1px solid rgba(207, 211, 218, 0.35);
+    border-radius: 14px;
+    padding: 18px;
+    color: #dfddd8;
+  }
+  .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+    margin-bottom: 12px;
+  }
+  .modal-head h2 { font-size: 18px; letter-spacing: 2px; color: #f4f2ed; }
+  .close-btn {
+    background: transparent;
+    border: 1px solid var(--silver-line);
+    color: var(--silver);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .modal p, .modal li { font-size: 13.5px; line-height: 1.55; color: #cfcdc7; }
+  .modal ul { padding-left: 18px; margin: 6px 0 12px; display: flex; flex-direction: column; gap: 5px; }
+  .modal h3 { font-size: 14px; color: #f0eee9; margin: 12px 0 6px; letter-spacing: 1px; }
+  .mini-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+  .mini-table th, .mini-table td {
+    padding: 6px 4px;
+    text-align: center;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+  }
+  .mini-table th { color: #e8e6e1; background: rgba(255,255,255,0.05); }
+  .mini-table tr.neg td:first-child { color: var(--crimson-bright); font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand"><span>HIT</span><span class="gem"></span><span>STAY</span></div>
+    <div class="tagline">5–12 極限數字抽號器</div>
+  </header>
+
+  <div class="mode-bar" role="group" aria-label="人數模式">
+    <button class="mode-btn active" id="mode46" type="button">
+      4–6 人局（35 張）
+      <small>每 10 輪基本注 +1</small>
+    </button>
+    <button class="mode-btn" id="mode78" type="button">
+      7–8 人局（56 張）
+      <small>每 8 輪基本注 +1</small>
+    </button>
+  </div>
+
+  <main class="stage">
+    <div class="stage-label">本輪極限數字</div>
+    <div class="medallion-wrap" id="medallion" title="點擊抽取 5–12">
+      <svg class="medallion-svg" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="rim" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#e3e6ec"/>
+            <stop offset="50%" stop-color="#858a94"/>
+            <stop offset="100%" stop-color="#d5d9e0"/>
+          </linearGradient>
+          <radialGradient id="core" cx="50%" cy="50%" r="55%">
+            <stop offset="0%" stop-color="#2a1114"/>
+            <stop offset="65%" stop-color="#111116"/>
+            <stop offset="100%" stop-color="#09090c"/>
+          </radialGradient>
+        </defs>
+        <polygon points="120,8 232,120 120,232 8,120" fill="url(#core)" stroke="url(#rim)" stroke-width="3.2"/>
+        <polygon points="120,22 218,120 120,218 22,120" fill="none" stroke="url(#rim)" stroke-width="1" opacity="0.55"/>
+        <circle cx="120" cy="120" r="76" fill="none" stroke="rgba(224,82,89,0.38)" stroke-width="1.2" stroke-dasharray="3 5"/>
+        <polygon points="120,14 126,20 120,26 114,20" fill="#cf454c"/>
+        <polygon points="120,214 126,220 120,226 114,220" fill="#cf454c"/>
+        <polygon points="14,120 20,114 26,120 20,126" fill="#cf454c"/>
+        <polygon points="214,120 220,114 226,120 220,126" fill="#cf454c"/>
+      </svg>
+      <div class="limit-num placeholder" id="limitDisplay">5–12</div>
+    </div>
+    <div class="hint-sub" id="hintText">點擊下方按鈕開始第 1 輪</div>
+  </main>
+
+  <section class="actions">
+    <button class="btn-roll" id="rollBtn" type="button">抽取下一輪極限（5–12）</button>
+    <div class="sub-actions">
+      <button class="btn-ghost" id="rerollBtn" type="button">重抽本輪</button>
+      <button class="btn-ghost" id="rulesBtn" type="button">規則與牌表</button>
+      <button class="btn-ghost" id="resetBtn" type="button">新開一局</button>
+    </div>
+  </section>
+
+  <section class="tracker">
+    <div class="tracker-top">
+      <div class="stat">
+        <span class="stat-label">目前回合</span>
+        <span class="stat-val" id="roundVal">第 0 輪</span>
+      </div>
+      <div class="stat" style="text-align:right;">
+        <span class="stat-label">本輪基本注</span>
+        <span class="stat-val crimson" id="anteVal">1 枚</span>
+      </div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <div class="tracker-foot">
+      <span id="nextUpgradeText">每 10 輪基本注 +1 枚</span>
+      <span id="soundToggle" style="cursor:pointer;">音效：開</span>
+    </div>
+    <div class="history-strip" id="historyStrip">
+      <span>近期紀錄：</span>
+      <span style="opacity:0.55;">尚未開局</span>
+    </div>
+  </section>
+</div>
+
+<!-- Quick Rules Modal -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>規則與牌組速查</h2>
+      <button class="close-btn" id="closeModalBtn" type="button">關閉</button>
+    </div>
+    <h3>每輪 4 步驟</h3>
+    <ul>
+      <li><strong>放基本注、定極限：</strong>每人先放基本注（開局 1 枚）進底池，抽出本輪 5–12 極限數字。</li>
+      <li><strong>派牌＋首輪下注：</strong>每人派 3 張牌（1 張公開、2 張暗牌），依序決定下注、跟注、加注或棄牌。</li>
+      <li><strong>輪流 HIT 或 STAY：</strong>選 HIT（再抽 1 張公開牌）或 STAY（停牌），直至全員停牌或牌堆抽完。</li>
+      <li><strong>最後下注＋攤牌：</strong>最後一輪下注後亮出暗牌算總分（紅字負牌扣分）；最貼近且不超過極限者勝，同分比牌多。</li>
+    </ul>
+    <h3>牌組張數表</h3>
+    <table class="mini-table">
+      <thead>
+        <tr><th>點數</th><th>4–6 人（35 張）</th><th>7–8 人（56 張）</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>7</td><td>1 張</td><td>2 張</td></tr>
+        <tr><td>6</td><td>2 張</td><td>3 張</td></tr>
+        <tr><td>5</td><td>3 張</td><td>5 張</td></tr>
+        <tr><td>4</td><td>4 張</td><td>6 張</td></tr>
+        <tr><td>3</td><td>5 張</td><td>8 張</td></tr>
+        <tr><td>2</td><td>6 張</td><td>10 張</td></tr>
+        <tr><td>1</td><td>7 張</td><td>11 張</td></tr>
+        <tr class="neg"><td>−1</td><td>7 張</td><td>8 張</td></tr>
+        <tr class="neg"><td>−2</td><td>不用（0 張）</td><td>3 張</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+(() => {
+  let stepInterval = 10; // 10 for 4-6p, 8 for 7-8p
+  let round = 0;
+  let history = [];
+  let rolling = false;
+  let soundOn = true;
+  let audioCtx = null;
+
+  const limitDisplay = document.getElementById('limitDisplay');
+  const medallion = document.getElementById('medallion');
+  const hintText = document.getElementById('hintText');
+  const rollBtn = document.getElementById('rollBtn');
+  const rerollBtn = document.getElementById('rerollBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const roundVal = document.getElementById('roundVal');
+  const anteVal = document.getElementById('anteVal');
+  const progressFill = document.getElementById('progressFill');
+  const nextUpgradeText = document.getElementById('nextUpgradeText');
+  const historyStrip = document.getElementById('historyStrip');
+  const soundToggle = document.getElementById('soundToggle');
+  const mode46 = document.getElementById('mode46');
+  const mode78 = document.getElementById('mode78');
+  const rulesBtn = document.getElementById('rulesBtn');
+  const modalBackdrop = document.getElementById('modalBackdrop');
+  const closeModalBtn = document.getElementById('closeModalBtn');
+
+  function playTone(freq, dur, vol = 0.06) {
+    if (!soundOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (_) {}
+  }
+
+  function secureRandom5to12() {
+    if (window.crypto && window.crypto.getRandomValues) {
+      const arr = new Uint32Array(1);
+      window.crypto.getRandomValues(arr);
+      return 5 + (arr[0] % 8);
+    }
+    return 5 + Math.floor(Math.random() * 8);
+  }
+
+  function calcAnte(r) {
+    if (r <= 0) return 1;
+    return 1 + Math.floor((r - 1) / stepInterval);
+  }
+
+  function updateUI(upgraded = false) {
+    const ante = calcAnte(round);
+    roundVal.textContent = `第 ${round} 輪`;
+    anteVal.textContent = `${ante} 枚`;
+
+    const posInCycle = round === 0 ? 0 : ((round - 1) % stepInterval) + 1;
+    const pct = round === 0 ? 0 : (posInCycle / stepInterval) * 100;
+    progressFill.style.width = `${pct}%`;
+
+    const remaining = round === 0 ? stepInterval : (stepInterval - posInCycle);
+    if (round === 0) {
+      nextUpgradeText.textContent = `每 ${stepInterval} 輪基本注 +1 枚`;
+    } else if (remaining === 0) {
+      nextUpgradeText.textContent = `下一輪起基本注升至 ${ante + 1} 枚`;
+    } else {
+      nextUpgradeText.textContent = `再過 ${remaining} 輪升至 ${ante + 1} 枚`;
+    }
+
+    if (upgraded) {
+      hintText.textContent = `基本注升級！本輪起每人先放 ${ante} 枚`;
+      hintText.className = 'hint-sub upgrade';
+    } else if (round > 0) {
+      hintText.textContent = `手牌總分不可超過 ${history[0]}（超過即爆牌）`;
+      hintText.className = 'hint-sub';
+    } else {
+      hintText.textContent = '點擊下方按鈕開始第 1 輪';
+      hintText.className = 'hint-sub';
+    }
+
+    if (history.length === 0) {
+      historyStrip.innerHTML = '<span>近期紀錄：</span><span style="opacity:0.55;">尚未開局</span>';
+    } else {
+      historyStrip.innerHTML = '<span>近期紀錄：</span>' +
+        history.slice(0, 8).map((n, i) => `<span class="hist-pill ${i === 0 ? 'latest' : ''}">${n}</span>`).join('');
+    }
+  }
+
+  function roll(advanceRound) {
+    if (rolling) return;
+    disarmReset();
+    if (!advanceRound && round === 0) {
+      advanceRound = true;
+    }
+    rolling = true;
+    rollBtn.disabled = true;
+    medallion.classList.remove('rolling');
+    void medallion.offsetWidth;
+    medallion.classList.add('rolling');
+    limitDisplay.classList.remove('placeholder', 'pop');
+
+    if (navigator.vibrate) navigator.vibrate(15);
+
+    const prevAnte = calcAnte(round);
+    const target = secureRandom5to12();
+    let ticks = 0;
+    const totalTicks = 11;
+    const timer = setInterval(() => {
+      ticks++;
+      limitDisplay.textContent = 5 + ((ticks * 3 + Math.floor(Math.random() * 8)) % 8);
+      playTone(260 + ticks * 22, 0.045, 0.035);
+      if (ticks >= totalTicks) {
+        clearInterval(timer);
+        limitDisplay.textContent = target;
+        limitDisplay.classList.add('pop');
+        playTone(540, 0.18, 0.07);
+        if (navigator.vibrate) navigator.vibrate([20, 30, 25]);
+
+        if (advanceRound) {
+          round++;
+          history.unshift(target);
+        } else {
+          history[0] = target;
+        }
+        const newAnte = calcAnte(round);
+        const upgraded = advanceRound && round > 1 && newAnte > prevAnte;
+        updateUI(upgraded);
+        rolling = false;
+        rollBtn.disabled = false;
+      }
+    }, 42);
+  }
+
+  rollBtn.addEventListener('click', () => roll(true));
+  medallion.addEventListener('click', () => roll(true));
+  rerollBtn.addEventListener('click', () => roll(false));
+
+  let resetArmed = false;
+  let resetArmTimer = null;
+
+  function disarmReset() {
+    resetArmed = false;
+    clearTimeout(resetArmTimer);
+    resetBtn.textContent = '新開一局';
+    resetBtn.classList.remove('confirming');
+  }
+
+  resetBtn.addEventListener('click', () => {
+    if (rolling) return;
+    if (round === 0) {
+      playTone(300, 0.06, 0.04);
+      hintText.textContent = '目前已經係全新一局，點擊按鈕開始第 1 輪';
+      hintText.className = 'hint-sub';
+      return;
+    }
+    if (!resetArmed) {
+      resetArmed = true;
+      resetBtn.textContent = '再按確認';
+      resetBtn.classList.add('confirming');
+      playTone(340, 0.06, 0.04);
+      resetArmTimer = setTimeout(disarmReset, 3500);
+      return;
+    }
+    disarmReset();
+    round = 0;
+    history = [];
+    limitDisplay.textContent = '5–12';
+    limitDisplay.classList.add('placeholder');
+    playTone(220, 0.14, 0.06);
+    updateUI(false);
+    hintText.textContent = '已重置為全新一局，點擊按鈕開始第 1 輪';
+  });
+
+  mode46.addEventListener('click', () => {
+    stepInterval = 10;
+    mode46.classList.add('active');
+    mode78.classList.remove('active');
+    updateUI(false);
+  });
+  mode78.addEventListener('click', () => {
+    stepInterval = 8;
+    mode78.classList.add('active');
+    mode46.classList.remove('active');
+    updateUI(false);
+  });
+
+  soundToggle.addEventListener('click', () => {
+    soundOn = !soundOn;
+    soundToggle.textContent = `音效：${soundOn ? '開' : '關'}`;
+  });
+
+  rulesBtn.addEventListener('click', () => modalBackdrop.classList.add('open'));
+  closeModalBtn.addEventListener('click', () => modalBackdrop.classList.remove('open'));
+  modalBackdrop.addEventListener('click', (e) => {
+    if (e.target === modalBackdrop) modalBackdrop.classList.remove('open');
+  });
+
+  updateUI(false);
+})();
+</script>
+</body>
+</html>
